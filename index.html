@@ -85,6 +85,25 @@ body.call #ph .pstamp{opacity:1;transform:translate(-50%,-50%) rotate(-5deg) sca
 <body>
 <div id="c"></div>
 <script>window.onerror=function(m,src,l,c,e){document.title="ERR "+m+" @"+(src||"").split("/").pop()+":"+l;var d=document.createElement("div");d.style.cssText="position:fixed;top:0;left:0;z-index:99;color:#f66;font:12px monospace;background:#000;max-width:100%";d.textContent="ERR "+m+" @"+(src||"").split("/").pop()+":"+l+" "+(e&&e.stack?e.stack.split("\n")[1]:"") ;document.body&&document.body.appendChild(d);};window.addEventListener("unhandledrejection",function(ev){document.title="REJ "+(ev.reason&&ev.reason.message||ev.reason);});</script>
+<script>
+(function(){
+  function fail(msg){
+    var d=document.getElementById('glerr');
+    if(!d){ d=document.createElement('div'); d.id='glerr';
+      d.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#0b0705;color:#e9c878;font:16px Cairo,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;line-height:1.8;direction:rtl';
+      document.body.appendChild(d); }
+    d.textContent=msg;
+  }
+  window.__GLFAIL=fail;
+  try{
+    var c=document.createElement('canvas');
+    var gl=c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl');
+    if(!gl){ fail('المتصفح مش قادر يشغّل WebGL. حدّث كروم أو افتح اللعبة في متصفح تاني.'); }
+  }catch(e){ fail('WebGL مش متاح: '+e.message); }
+  document.addEventListener('webglcontextlost',function(){ fail('الكرافيك وقف. اقفل التاب وافتح اللعبة تاني.'); },true);
+  window.addEventListener('error',function(e){ try{ if(window.__GLFAIL && !document.querySelector('#tablecard')) window.__GLFAIL('حصل خطأ: '+(e.message||'unknown')); }catch(x){} });
+})();
+</script>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 <div id="grade"></div><div id="vignette"></div><div id="grain"></div>
 
