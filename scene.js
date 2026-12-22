@@ -1136,7 +1136,8 @@ async function init(){
   syncFanToHand();
   renderer.render(scene,camera);
   const fixedT=Q.get('t');
-  if(Q.get('live')==='1'){                      // real browser: keep the scene breathing
+  const LIVE = Q.get('live')==='1' || (Q.get('t')===null && Q.get('w')===null && Q.get('h')===null && Q.get('still')!=='1');
+  if(LIVE){                      // real browser: keep the scene breathing
     const t0=performance.now();
     (function tick(){ const t=(performance.now()-t0)/1000; window.__NOW=t; idleAt(t); dealAt(t); camDrift(t); syncFanToHand(); updateThrow(); updateReveal(); oppAt(t); renderer.render(scene,camera);
       document.body.classList.add('ready');document.body.classList.add(FRAME); if(Q.get('meas')!=='1')document.title='READY';
