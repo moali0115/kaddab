@@ -749,7 +749,7 @@ const SEATS=[
 ];
 function rngFrom(seed){ let a=seed>>>0; return function(){ a=(a+0x6D2B79F5)>>>0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
 function pickCast(){
-  const forced=(Q.get('ms')||'').split(',').filter(Boolean);
+  const forced=(Q.get('ms')|| (Q.get('random')==='1'?'':'lewis-s,boss-hd2,ch23-s')).split(',').filter(Boolean);
   const rnd=Q.get('seed')?rngFrom(parseInt(Q.get('seed'),10)):Math.random;
   let p=POOL.slice();
   for(let i=p.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const t=p[i]; p[i]=p[j]; p[j]=t; }
