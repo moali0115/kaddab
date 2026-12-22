@@ -2,6 +2,9 @@ const Q=new URLSearchParams(location.search);
 const FRAME=Q.get('f')||'phone';
 const CAST=Q.get('cast')||'mixamo';
 document.body.classList.add(FRAME);
+const LM=new THREE.LoadingManager();
+LM.onProgress=(u,l,t)=>{ try{ const p=t?Math.round(100*l/t):0; const b=document.getElementById('lbar'); if(b) b.style.width=p+'%'; const x=document.getElementById('lpct'); if(x) x.textContent=p+'%'; }catch(e){} };
+function hideLoad(){ try{ const el=document.getElementById('load'); if(el && !el.dataset.done){ el.dataset.done='1'; el.style.opacity='0'; setTimeout(function(){ el.style.display='none'; },480); } }catch(e){} }
 const W=parseInt(Q.get('w')||String((window.innerWidth||900)),10),H=parseInt(Q.get('h')||String((window.innerHeight||1600)),10);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
 renderer.setSize(W,H);renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
@@ -180,7 +183,7 @@ function seatMixamo(root,rot,hipY){
 const FP_BODY = Q.get('fp')!=='0';
 async function buildFpPlayer(){
   let root;
-  try{ const g=await new GLTFLoader().loadAsync('./models/lewis-s.glb'); root=g.scene; }
+  try{ const g=await new GLTFLoader(LM).loadAsync('./models/lewis-s.glb'); root=g.scene; }
   catch(e){ return null; }
   root.traverse(n=>{ if(n.isMesh||n.isSkinnedMesh){ n.castShadow=false; n.receiveShadow=true; n.frustumCulled=false;
     const mats=Array.isArray(n.material)?n.material:[n.material];
@@ -503,7 +506,7 @@ async function attachDetailHands(root){
     hb.getWorldPosition(pw); tip.getWorldPosition(tw);
     const handLen=pw.distanceTo(tw);
     if(!(handLen>1e-4)) continue;
-    let g; try{ g=await new GLTFLoader().loadAsync('./models/hand1.glb'); }catch(e){ return; }
+    let g; try{ g=await new GLTFLoader(LM).loadAsync('./models/hand1.glb'); }catch(e){ return; }
     const model=g.scene;
     model.traverse(n=>{ if(n.isMesh||n.isSkinnedMesh){ n.frustumCulled=false; n.castShadow=false; n.receiveShadow=true;
       const ms=Array.isArray(n.material)?n.material:[n.material];
@@ -533,7 +536,7 @@ async function attachDetailHands(root){
 
 async function buildFpArmsRig(){
   let root;
-  try{ const g=await new GLTFLoader().loadAsync('./models/'+(Q.get('armf')||'ch01-s')+'.glb'); root=g.scene; }
+  try{ const g=await new GLTFLoader(LM).loadAsync('./models/'+(Q.get('armf')||'ch01-s')+'.glb'); root=g.scene; }
   catch(e){ return null; }
   root.traverse(n=>{ if(n.isMesh||n.isSkinnedMesh){ n.castShadow=false; n.receiveShadow=true; n.frustumCulled=false;
     const mats=Array.isArray(n.material)?n.material:[n.material];
@@ -679,7 +682,7 @@ async function buildFpArmsRig(){
 
 async function buildFpLegs(){
   let root;
-  try{ const g=await new GLTFLoader().loadAsync('./models/lewis-legs.glb'); root=g.scene; }
+  try{ const g=await new GLTFLoader(LM).loadAsync('./models/lewis-legs.glb'); root=g.scene; }
   catch(e){ return null; }
   root.traverse(n=>{ if(n.isMesh||n.isSkinnedMesh){ n.castShadow=false; n.receiveShadow=true; n.frustumCulled=false;
     const mats=Array.isArray(n.material)?n.material:[n.material];
@@ -724,7 +727,7 @@ async function buildPoolLineup(){
   const out={};
   for(let i=0;i<pool.length;i++){
     let root;
-    try{ const g=await new GLTFLoader().loadAsync('./models/'+pool[i]+'.glb'); root=g.scene; }catch(e){ continue; }
+    try{ const g=await new GLTFLoader(LM).loadAsync('./models/'+pool[i]+'.glb'); root=g.scene; }catch(e){ continue; }
     root.traverse(n=>{ if(n.isMesh||n.isSkinnedMesh){ n.castShadow=true; n.receiveShadow=true; n.frustumCulled=false;
       const mats=Array.isArray(n.material)?n.material:[n.material];
       mats.forEach(m=>{ if(m){ if(m.normalMap) m.normalScale=new THREE.Vector2(0.25,0.25); m.roughness=Math.min(1,(m.roughness||0.8)*1.05); } });
@@ -772,7 +775,7 @@ async function buildPeopleMixamo(){
     const c=cast[i];
     let root;
     try{
-      const g=await new GLTFLoader().loadAsync('./models/'+c.f+'.glb');
+      const g=await new GLTFLoader(LM).loadAsync('./models/'+c.f+'.glb');
       root=g.scene;
     }catch(e){continue;}
     root.traverse(n=>{if(n.isMesh||n.isSkinnedMesh){n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;
@@ -1135,6 +1138,7 @@ async function init(){
   renderer.shadowMap.needsUpdate=true;
   syncFanToHand();
   renderer.render(scene,camera);
+  hideLoad();
   const fixedT=Q.get('t');
   const LIVE = Q.get('live')==='1' || (Q.get('t')===null && Q.get('w')===null && Q.get('h')===null && Q.get('still')!=='1');
   if(LIVE){                      // real browser: keep the scene breathing
@@ -1168,6 +1172,7 @@ async function init(){
   if(Q.get('autoplay')==='1' && !window.LASTPLAY){ try{ startThrow(); if(window.THROWSTATE) window.THROWSTATE.t0=performance.now()-1200; updateThrow(); window.HEADBIAS={amt:0.35}; idleAt(parseFloat(fixedT||'0')); }catch(e){ document.title='AUTOERR '+e.message; } }
   if(Q.get('throwat')!==null){ try{ const pr=parseFloat(Q.get('throwat')||'0.5'); window.HEADBIAS={amt:Math.min(1,0.35+pr*1.2)}; idleAt(parseFloat(fixedT||'0')); throwPreview(pr); }catch(e){ document.title='THROWERR '+e.message; } }
   renderer.render(scene,camera);
+  hideLoad();
   document.body.classList.add('ready');document.body.classList.add(FRAME);
   if(Q.get('probe')==='1'){
     const out=[]; const cw=v=>{const w=new THREE.Vector3(); v.getWorldPosition(w); return camera.worldToLocal(w.clone());};
